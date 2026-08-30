@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Aperture — target card log</title>
+<meta name="description" content="A log of shooting target cards: gallery per weapon, points and attempts totalled, accuracy over time.">
+<meta name="theme-color" content="#EFEEEB">
+<meta name="color-scheme" content="light">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aperture">
+<link rel="icon" href="favicon.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="wrap">
+  <header class="mast">
+    <div class="mast-left">
+      <button class="back" id="nav-back" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+        <span id="back-label">Back</span>
+      </button>
+      <h1 class="page-title" id="page-heading">Calendar</h1>
+      <span class="page-sub" id="page-sub"></span>
+    </div>
+    <div class="mast-actions">
+      <button class="pill" id="btn-scope" aria-haspopup="dialog">
+        <span id="scope-label">All weapons</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6.5 4 4 4-4"/></svg>
+      </button>
+      <button class="iconbtn primary" id="btn-add" title="New card" aria-label="New card">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="nav"></div>
+
+  <section id="attend"></section>
+
+  <section id="weapons"></section>
+
+  <section id="you"></section>
+
+  <section id="dash"></section>
+
+  <div class="gal-head" id="gal-head">
+    <h2 id="gal-title">Gallery</h2>
+    <button class="btn btn-ghost" id="btn-sort">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 3v10m0 0 2.5-2.5M4 13 1.5 10.5M12 13V3m0 0 2.5 2.5M12 3 9.5 5.5"/></svg>
+      <span id="sort-label">Newest first</span>
+    </button>
+  </div>
+
+  <div id="gallery"></div>
+</div>
+
+<nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
+<span class="status" id="status"></span>
+
+<div id="modal-root"></div>
+<div id="spread-root"></div>
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
