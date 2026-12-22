@@ -113,7 +113,6 @@ async function saveDay(date, patch){
   }
   renderAttend();
   refreshDaySheet();
-  if (patch.went === true) pulseSun();
 }
 async function putCard(card, fullPhoto){
   await wrap(tx('cards', 'readwrite').put(card));
@@ -124,7 +123,6 @@ async function putCard(card, fullPhoto){
   const i = state.cards.findIndex(c => c.id === card.id);
   if (i > -1) state.cards[i] = card; else state.cards.push(card);
   renderAll();
-  if (i < 0) pulseSun();
 }
 async function removeCard(id){
   await wrap(tx('cards', 'readwrite').delete(id));
@@ -246,22 +244,8 @@ const PROFILE_KEY = 'downrange.profile';
 const DEFAULT_PROFILE = {
   name: '', username: '', club: '', avatar: null,
   defaultWeapon: '', defaultType: '',
-  remindDays: ['SA','SU'], remindTime: '19:00', notify: false,
-  theme: 'sunrise', dark: false
+  remindDays: ['SA','SU'], remindTime: '19:00', notify: false
 };
-
-/* Same six glows as jot; the colours themselves live in style.css. */
-const THEMES = [
-  { id: 'sunrise', label: 'Sunrise' }, { id: 'peach', label: 'Peach' }, { id: 'berry', label: 'Berry' },
-  { id: 'ocean', label: 'Ocean' }, { id: 'matcha', label: 'Matcha' }, { id: 'lilac', label: 'Lilac' }
-];
-function applyLook(){
-  const root = document.documentElement;
-  root.dataset.theme = state.profile.theme;
-  root.classList.toggle('dark', !!state.profile.dark);
-  document.querySelector('meta[name=theme-color]').content =
-    getComputedStyle(root).getPropertyValue('--base').trim();
-}
 
 const SESSION_KEY = 'downrange.session';
 const cfg = () => (window.APERTURE_CONFIG || {});
@@ -329,18 +313,10 @@ const scopeSight  = () => state.page === 'weapon' ? state.sight : 'ALL';
 function renderTabs(){
   const bar = document.getElementById('tabbar');
   const here = state.page === 'weapon' ? 'weapons' : state.page;
-  const p = state.profile;
-  const n = {
-    calendar: new Date().getDate(),
-    cards: state.cards.length,
-    weapons: new Set(state.cards.map(c => c.weapon)).size,
-    you: (p.name || p.username || 'A').trim().slice(0,1).toUpperCase()
-  };
   bar.innerHTML = PAGES.map(p =>
-    '<a class="tabitem" href="#/' + p.id + '" aria-label="' + p.label + '"' + (here === p.id ? ' aria-current="page"' : '') + '>' +
+    '<a class="tabitem" href="#/' + p.id + '"' + (here === p.id ? ' aria-current="page"' : '') + '>' +
       '<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + p.icon + '</svg>' +
-      '<span class="n">' + esc(n[p.id]) + '</span>' +
-      '<span class="l">' + p.label + '</span><span class="d"></span></a>').join('');
+      '<span>' + p.label + '</span></a>').join('');
 }
 
 /* The scope toggle only makes sense where cards are shown in bulk. */
@@ -352,6 +328,7 @@ function renderScope(){
   if (!on) return;
   const w = weaponOf(state.filter);
   document.getElementById('scope-label').textContent = w ? w.label : 'All weapons';
+  btn.classList.toggle('active', state.filter !== 'ALL');
 }
 
 function openScope(){
@@ -384,7 +361,6 @@ const ICONS = {
   target:'<circle cx="10" cy="10" r="7"/><circle cx="10" cy="10" r="3.2"/><circle cx="10" cy="10" r=".6" fill="currentColor"/>',
   card:  '<rect x="2.8" y="4.5" width="14.4" height="11" rx="2.4"/><path d="M2.8 8.4h14.4"/>',
   bell:  '<path d="M6 8.6a4 4 0 0 1 8 0c0 3.5 1.4 4.6 1.4 4.6H4.6S6 12.1 6 8.6Z"/><path d="M8.6 16a1.6 1.6 0 0 0 2.8 0"/>',
-  moon:  '<path d="M16.4 11.9A6.9 6.9 0 0 1 8.1 3.6a6.9 6.9 0 1 0 8.3 8.3Z"/>',
   clock: '<circle cx="10" cy="10" r="7.2"/><path d="M10 5.8V10l2.8 1.7"/>',
   cal:   '<rect x="3" y="4.4" width="14" height="12.2" rx="2.4"/><path d="M3 8.2h14M7 2.8v3M13 2.8v3"/>',
   down:  '<path d="M10 3.4v8.4m0 0 3.1-3.1M10 11.8 6.9 8.7"/><path d="M3.6 13.6v1.8a1.6 1.6 0 0 0 1.6 1.6h9.6a1.6 1.6 0 0 0 1.6-1.6v-1.8"/>',
@@ -432,7 +408,7 @@ function renderYou(){
   const tDef = typeOf(p.defaultType);
   const dayNames = WEEKDAY_CODES.filter(d => p.remindDays.includes(d.id)).map(d => d.label);
 
-  el.innerHTML = '<div class="youcols"><div>' +
+  el.innerHTML =
     '<div class="profcard">' +
       '<button class="pfp" id="pfp-btn" aria-label="Change your photo">' +
         (p.avatar ? '<img src="' + p.avatar + '" alt="">' : '<span>' + esc(initial) + '</span>') +
@@ -455,26 +431,19 @@ function renderYou(){
       statcell(state.cards.length, state.cards.length === 1 ? 'card' : 'cards') +
     '</div>' +
 
-    '<h3 class="lgroup">Look</h3>' +
-    '<div class="swatches" role="group" aria-label="Glow colour">' + THEMES.map(t =>
-      '<button class="swatch" data-theme="' + t.id + '" title="' + t.label + '" aria-label="' + t.label +
-      '" aria-pressed="' + (p.theme === t.id) + '"></button>').join('') + '</div>' +
-    '<div class="list">' + row({ icon:'moon', label:'Dark mode',
-      control:'<label class="sw"><input type="checkbox" id="p-dark" aria-label="Dark mode"' + (p.dark ? ' checked' : '') + '><i></i></label>' }) + '</div>' +
+    list(accountRows(), 'Account') +
 
     list(
       row({ icon:'target', label:'Weapon', value: wDef ? wDef.label : 'Ask each time', tap:1, id:'r-wdef' }) +
       row({ icon:'card',   label:'Card',   value: tDef ? tDef.label : 'Ask each time', tap:1, id:'r-tdef' }),
       'New card defaults') +
 
-    '</div><div>' +
-
     list(
       row({ icon:'bell',  label:'Days', value: dayNames.length ? dayNames.join(', ') : 'None', tap:1, id:'r-days' }) +
       row({ icon:'clock', label:'Time', control:'<input class="li-time" id="p-time" type="time" value="' + esc(p.remindTime) + '">' }) +
       row({ icon:'cal',   label:'Add to my calendar', tap:1, id:'p-ics' }) +
       row({ icon:'clock', label:'Notify while open',
-            control:'<label class="sw"><input type="checkbox" id="p-notify" aria-label="Notify while open"' + (p.notify ? ' checked' : '') + '><i></i></label>' }),
+            control:'<label class="sw"><input type="checkbox" id="p-notify"' + (p.notify ? ' checked' : '') + '><i></i></label>' }),
       'Reminders') +
     '<p class="lnote" id="p-notify-note">Apple Calendar keeps reminding you even when the app is closed.</p>' +
 
@@ -488,9 +457,7 @@ function renderYou(){
       : 'Everything lives in this browser on this device.') + '</p>' +
     '<input type="file" id="y-restore" accept="application/json,.json" hidden>' +
 
-    list(accountRows(), 'Account') +
-    list(row({ icon:'info', label:'Aperture', value:'Version 1.0' }), 'About') +
-    '</div></div>';
+    list(row({ icon:'info', label:'Aperture', value:'Version 1.0' }), 'About');
 
   wireYou();
   animateNumbers(el);
@@ -552,16 +519,6 @@ function wireYou(){
   });
 
   document.getElementById('edit-prof').addEventListener('click', () => openProfileEditor());
-
-  document.querySelectorAll('.swatch').forEach(b => b.addEventListener('click', () => {
-    saveProfile({ theme: b.dataset.theme });
-    applyLook();
-    document.querySelectorAll('.swatch').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
-  }));
-  document.getElementById('p-dark').addEventListener('change', e => {
-    saveProfile({ dark: e.target.checked });
-    applyLook();
-  });
 
   const out = document.getElementById('a-out');
   if (out) out.addEventListener('click', signOut);
@@ -700,7 +657,6 @@ function openProfileEditor(focus){
     });
     closeModal();
     renderYou();
-    renderTabs();
     renderNav();
   });
 }
@@ -811,63 +767,29 @@ function maybeNudge(){
   }catch(e){}
 }
 
-/* Weekend days so far in a month, and how many of them she went. */
-function monthTally(key){
-  const [y, m] = key.split('-').map(Number);
-  const last = new Date(y, m, 0).getDate();
-  let weekend = 0, been = 0, hours = 0;
-  for (let d = 1; d <= last; d++){
-    const iso = key + '-' + String(d).padStart(2, '0');
-    hours += hoursOf(iso);
-    if (!isWeekend(iso) || iso > todayISO()) continue;
-    weekend++;
-    const s = dayState(iso);
-    if (s === 'went' || s === 'card') been++;
-  }
-  return { weekend, been, hours };
-}
-function averageOf(cards){
-  const scored = cards.filter(c => pct(c) !== null);
-  return scored.length ? scored.reduce((t, c) => t + pct(c), 0) / scored.length : null;
-}
-
-/* The header sun and the comb meter show one number per page: weekends
-   attended on the calendar, average accuracy wherever cards are listed. */
-function renderGlow(){
-  const cal = state.page === 'calendar';
-  let value = null, label = '';
-  if (cal || state.page === 'you'){
-    const t = monthTally((cal && state.calMonth) || todayISO().slice(0, 7));
-    if (t.weekend) value = t.been / t.weekend * 100;
-    if (value !== null) label = Math.round(value) + '%';
-  } else {
-    value = averageOf(state.page === 'weapons' ? state.cards : state.cards.filter(matches));
-    if (value !== null) label = num(value, 1) + '% average';
-  }
-  const metered = cal || (value !== null && (state.page === 'cards' || state.page === 'weapon'));
-  document.documentElement.style.setProperty('--p', ((value || 0) / 100).toFixed(3));
-  document.getElementById('page-sub').textContent = pageSub();
-  document.getElementById('page-pct').textContent = metered ? label : '';
-  document.getElementById('comb').hidden = !metered;
-  document.getElementById('comb-fill').style.width = (value || 0) + '%';
-}
-function pulseSun(){
-  const sun = document.getElementById('sun');
-  sun.classList.remove('pulse');
-  void sun.offsetWidth;
-  sun.classList.add('pulse');
-}
-
 /* One meta line under every page title, so the pages share a skeleton. */
 function pageSub(){
   const shown = state.cards.filter(matches);
   const days = new Set(shown.map(c => c.date));
+  Object.entries(state.days).forEach(([iso, r]) => { if (r.went) days.add(iso); });
+  const hours = Object.values(state.days).reduce((t, r) => t + (r.hours || 0), 0);
   const n = shown.length;
 
   if (state.page === 'calendar'){
-    const t = monthTally(state.calMonth || todayISO().slice(0, 7));
-    if (!t.weekend) return 'Tap a date to log a session';
-    return t.been + ' of ' + t.weekend + ' weekend days' + (t.hours ? ' · ' + fmtHours(t.hours) : '');
+    // the month header carries the month; this line carries the month's tally
+    const key = state.calMonth || todayISO().slice(0, 7);
+    const inMonth = i => i.slice(0, 7) === key;
+    const weekend = [];
+    for (let d = 1; d <= 31; d++){
+      const iso = key + '-' + String(d).padStart(2, '0');
+      if (iso.slice(8) !== String(d).padStart(2, '0')) continue;
+      if (parseDate(iso).getMonth() + 1 !== Number(key.slice(5))) continue;
+      if (isWeekend(iso) && iso <= todayISO()) weekend.push(iso);
+    }
+    const been = weekend.filter(i => { const st = dayState(i); return st === 'went' || st === 'card'; }).length;
+    const mh = Object.entries(state.days).reduce((t, [i, r]) => t + (inMonth(i) ? (r.hours || 0) : 0), 0);
+    if (!weekend.length) return 'Tap a date to log a session';
+    return been + ' of ' + weekend.length + ' weekend days' + (mh ? ' · ' + fmtHours(mh) : '');
   }
   if (state.page === 'cards')
     return n ? n + (n === 1 ? ' card' : ' cards') + ' · ' + days.size + (days.size === 1 ? ' day' : ' days') : 'Nothing logged yet';
@@ -889,15 +811,7 @@ function renderNav(){
   const heading = document.getElementById('page-heading');
 
   const titles = { calendar: 'Calendar', cards: 'Cards', weapons: 'Weapons', you: 'You' };
-  const h = new Date().getHours();
-  const first = (state.profile.name || '').trim().split(/\s+/)[0];
-  document.getElementById('hello').textContent =
-    (h < 12 ? 'Morning' : h < 17 ? 'Afternoon' : 'Evening') + (first ? ', ' + first : '');
-  const now = new Date();
-  document.getElementById('sky-date').textContent =
-    DAYS[now.getDay()].slice(0,3) + ' ' + now.getDate() + ' ' + MONTHS[now.getMonth()].slice(0,3);
-  document.getElementById('hello-wrap').hidden = state.page === 'weapon';
-  renderGlow();
+  document.getElementById('page-sub').textContent = pageSub();
 
   if (state.page !== 'weapon'){
     back.hidden = true;
@@ -1028,9 +942,9 @@ function drawChart(byDate){
   const accent = cs.getPropertyValue('--accent').trim();
   const line = cs.getPropertyValue('--hair').trim();
   const ink3 = cs.getPropertyValue('--ink-2').trim();
-  const surface = cs.getPropertyValue('--card').trim();
+  const surface = cs.getPropertyValue('--base').trim();
 
-  const padL = 44, padR = 12, padT = 12, padB = 24;
+  const padL = 34, padR = 12, padT = 12, padB = 24;
   const w = W - padL - padR, h = H - padT - padB;
 
   const t0 = parseDate(byDate[0].date).getTime();
@@ -1040,7 +954,7 @@ function drawChart(byDate){
   const y = v => padT + h - (Math.max(0, Math.min(100, v)) / 100) * h;
 
   g.strokeStyle = line; g.lineWidth = 1;
-  g.font = '12px "Helvetica Neue", Helvetica, Roboto, sans-serif'; g.fillStyle = ink3; g.textAlign = 'right';
+  g.font = '11px -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, sans-serif'; g.fillStyle = ink3; g.textAlign = 'right';
   [0,25,50,75,100].forEach(v => {
     const yy = Math.round(y(v)) + .5;
     g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
@@ -1100,8 +1014,8 @@ function wireTip(cv, g, W, padT, h, accent, line, dpr){
     const c = near.c;
     tip.innerHTML = '<div class="t-d">' + esc(fmtDate(c.date)) + '</div>' +
       '<div class="t-v">' + num(pct(c),1) + '%</div>' +
-      '<div class="t-s">' + num(c.score,1) + '/' + num(c.maxScore,0) + (c.shots ? ' · ' + c.shots + ' shots' : '') + '</div>' +
-      '<div class="t-s">' + esc(weaponText(c)) + '</div>';
+      '<div class="t-s">' + num(c.score,1) + '/' + num(c.maxScore,0) + ' · ' + c.shots + ' shots</div>' +
+      '<div class="t-s">' + esc(c.weapon) + '</div>';
     tip.style.opacity = '1';
     const tw = tip.offsetWidth;
     tip.style.left = Math.max(4, Math.min(W - tw - 4, near.x - tw/2)) + 'px';
@@ -1123,7 +1037,6 @@ function renderGallery(){
   document.getElementById('gal-title').textContent =
     state.page === 'weapon' ? (ssel ? ssel.label : 'Every card') : 'Every card';
 
-  document.getElementById('gal-head').hidden = !list.length;
   if (!state.ready){ el.innerHTML = '<div class="empty"><p>Opening your log…</p></div>'; return; }
 
   if (!list.length){
@@ -1168,9 +1081,6 @@ function cardTile(c){
 
 const DOW = ['M','T','W','T','F','S','S'];
 
-/* Wide enough to keep the chosen day open beside the month. */
-const WIDE = window.matchMedia('(min-width:960px)');
-
 function renderAttend(){
   const el = document.getElementById('attend');
   if (!el) return;
@@ -1196,11 +1106,17 @@ function renderAttend(){
   Object.values(byDay).forEach(list =>
     list.sort((x,y2) => (x.createdAt||'').localeCompare(y2.createdAt||'')));
 
-  renderGlow();
-  el.innerHTML = '<div class="calwrap">' +
+  const weekend = cells.filter(c => !c.out && isWeekend(c.iso)).map(c => c.iso);
+  const past = weekend.filter(i => i <= todayISO());
+  const went = past.filter(i => { const s = dayState(i); return s === 'went' || s === 'card'; }).length;
+  const monthHours = cells.filter(c => !c.out).reduce((t, c) => t + hoursOf(c.iso), 0);
+
+  el.innerHTML =
     '<div class="cal">' +
       '<div class="cal-head">' +
-        '<div class="cal-title"><h2>' + monthLabel(key) + '</h2></div>' +
+        '<div class="cal-title"><h2>' + monthLabel(key) + '</h2>' +
+          '<span class="hint">' + (past.length ? went + ' of ' + past.length + ' weekend days' : 'nothing logged yet') +
+            (monthHours ? ' \u00b7 ' + esc(fmtHours(monthHours)) : '') + '</span></div>' +
         '<div class="cal-navs">' +
           '<button class="cal-nav" id="cal-prev" aria-label="Previous month">' +
             '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg></button>' +
@@ -1211,10 +1127,7 @@ function renderAttend(){
       '</div>' +
       '<div class="dow">' + DOW.map((d,i) => '<span' + (i > 4 ? ' class="we"' : '') + '>' + d + '</span>').join('') + '</div>' +
       '<div class="cal-grid">' + cells.map(c => dayCell(c, byDay[c.iso])).join('') + '</div>' +
-    '</div>' +
-    (WIDE.matches ? '<aside class="dayside">' + daySheetHTML(state.selDay) + '</aside>' : '') +
-  '</div>';
-  if (WIDE.matches) wireDaySheet();
+    '</div>';
 
   document.getElementById('cal-prev').addEventListener('click', () => { state.calMonth = shiftMonth(key, -1); renderAttend(); });
   document.getElementById('cal-next').addEventListener('click', () => { state.calMonth = shiftMonth(key,  1); renderAttend(); });
@@ -1225,7 +1138,6 @@ function renderAttend(){
   el.querySelectorAll('.cd[data-d]').forEach(b => b.addEventListener('click', () => {
     const iso = b.dataset.d;
     state.selDay = iso;
-    if (WIDE.matches){ state.calMonth = iso.slice(0,7); renderAttend(); return; }
     if (iso.slice(0,7) !== state.calMonth){ state.calMonth = iso.slice(0,7); renderAttend(); }
     else el.querySelectorAll('.cd').forEach(x => x.classList.toggle('sel', x.dataset.d === iso));
     openDaySheet(iso);
@@ -1244,7 +1156,6 @@ function dayCell(c, cards){
 
   if (s === 'went') cls.push('went');
   if (s === 'missed') cls.push('missed');
-  if (s === 'future') cls.push('fut');
   const label = fmtDate(c.iso) + (s === 'went' ? ' · went' : s === 'missed' ? ' · missed' : '');
   return '<button class="' + cls.join(' ') + '" data-d="' + c.iso + '" aria-label="' + esc(label) + '"' +
     (c.iso === state.selDay ? ' aria-current="date"' : '') + '>' +
@@ -1259,8 +1170,8 @@ function openDaySheet(iso){
   wireDaySheet();
 }
 function refreshDaySheet(){
-  if (!document.querySelector('.sheet .daypanel')) return;
-  openModal(daySheetHTML(state.selDay), true);
+  if (!document.querySelector('.daypanel')) return;
+  openModal(daySheetHTML(state.selDay));
   wireDaySheet();
 }
 
@@ -1487,9 +1398,9 @@ function closeModal(){
   scrim.classList.add('closing');
   setTimeout(() => { if (root.querySelector('.closing')) root.innerHTML = ''; }, 250);
 }
-function openModal(html, still){
+function openModal(html){
   const root = document.getElementById('modal-root');
-  root.innerHTML = '<div class="scrim" id="scrim"><div class="sheet' + (still ? ' still' : '') + '" role="dialog" aria-modal="true">' + html + '</div></div>';
+  root.innerHTML = '<div class="scrim" id="scrim"><div class="sheet" role="dialog" aria-modal="true">' + html + '</div></div>';
   document.body.style.overflow = 'hidden';
   document.getElementById('scrim').addEventListener('mousedown', e => { if (e.target.id === 'scrim') closeModal(); });
   root.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', closeModal));
@@ -1522,7 +1433,7 @@ function openForm(id, presetDate){
   openModal(
     '<div class="sheet-head"><h2>' + (c ? 'Edit card' : 'New target card') + '</h2>' + closeIcon + '</div>' +
     '<div class="sheet-body"><div class="fields">' +
-      '<div class="f full"><label>Card photo (optional)</label>' +
+      '<div class="f full"><label>Card photo <span style="text-transform:none;letter-spacing:0">(optional)</span></label>' +
         '<label class="drop" id="drop">' +
           '<div id="drop-prev">' + (pendingThumb ? '<img src="' + pendingThumb + '" alt="">' : photoIcon) + '</div>' +
           '<div class="txt" id="drop-txt">' + (pendingThumb ? 'Photo attached — tap to replace' : 'Snap or upload the card') + '</div>' +
@@ -1546,12 +1457,12 @@ function openForm(id, presetDate){
           (weaponOf(chosenWeapon) || {sights:[]}).sights.map(s => '<button type="button" data-s="' + s.id +
             '" aria-pressed="' + (chosenSight === s.id) + '">' + esc(s.label) + '</button>').join('') +
         '</div></div>' +
-      '<div class="f full"><label for="f-disc">Discipline / range (optional)</label>' +
+      '<div class="f full"><label for="f-disc">Discipline / range <span style="text-transform:none;letter-spacing:0">(optional)</span></label>' +
         '<input id="f-disc" placeholder="10m standing" value="' + esc(c ? c.discipline || '' : '') + '"></div>' +
-      '<div class="f f-num"><label for="f-shots">Shots / attempts (optional)</label><input id="f-shots" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="' + (c && c.shots ? c.shots : '') + '"></div>' +
-      '<div class="f f-num"><label for="f-max">Possible score (optional)</label><input id="f-max" type="number" min="1" step="any" inputmode="decimal" placeholder="—" value="' + (c && c.maxScore ? c.maxScore : '') + '"><span class="note">Fills in as shots × 10. Leave blank and the card just records points.</span></div>' +
-      '<div class="f f-num full"><label for="f-score">Points scored (optional)</label><input id="f-score" type="number" min="0" step="any" inputmode="decimal" value="' + (c && c.score != null ? c.score : '') + '" placeholder="—"></div>' +
-      '<div class="f full"><label for="f-notes">Notes (optional)</label>' +
+      '<div class="f f-num"><label for="f-shots">Shots / attempts <span style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="f-shots" type="number" min="1" step="1" inputmode="numeric" placeholder="—" value="' + (c && c.shots ? c.shots : '') + '"></div>' +
+      '<div class="f f-num"><label for="f-max">Possible score <span style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="f-max" type="number" min="1" step="any" inputmode="decimal" placeholder="—" value="' + (c && c.maxScore ? c.maxScore : '') + '"><span class="note">Fills in as shots × 10. Leave blank and the card just records points.</span></div>' +
+      '<div class="f f-num full"><label for="f-score">Points scored <span style="text-transform:none;letter-spacing:0">(optional)</span></label><input id="f-score" type="number" min="0" step="any" inputmode="decimal" value="' + (c && c.score != null ? c.score : '') + '" placeholder="—"></div>' +
+      '<div class="f full"><label for="f-notes">Notes <span style="text-transform:none;letter-spacing:0">(optional)</span></label>' +
         '<textarea id="f-notes" placeholder="Wind, hold, pellet, what felt off…">' + esc(c ? c.notes || '' : '') + '</textarea></div>' +
     '</div><div class="err" id="err"></div></div>' +
     '<div class="sheet-foot">' +
@@ -1702,14 +1613,14 @@ async function openDetail(id){
         ? '<img class="detail-photo" id="d-img" src="' + c.thumb + '" alt="Target card from ' + esc(fmtDate(c.date)) + '">'
         : '<div class="detail-face">' + targetFace(p, c.cardType) + '</div>') + '</div>' +
       '<dl class="dl">' +
-        '<div><dt>Weapon</dt><dd>' + esc(weaponText(c)) + '</dd></div>' +
-        (typeOf(c.cardType) ? '<div><dt>Card</dt><dd>' + esc(typeOf(c.cardType).label) + '</dd></div>' : '') +
+        '<div><dt>Weapon</dt><dd style="font-size:1rem">' + esc(weaponText(c)) + '</dd></div>' +
+        (typeOf(c.cardType) ? '<div><dt>Card</dt><dd style="font-size:1rem">' + esc(typeOf(c.cardType).label) + '</dd></div>' : '') +
         (c.score == null ? '' : '<div><dt>Points</dt><dd>' + num(c.score,1) +
           (c.maxScore ? ' <span style="color:var(--ink-3);font-size:.7em">/ ' + num(c.maxScore,0) + '</span>' : '') + '</dd></div>') +
         (c.shots ? '<div><dt>Shots</dt><dd>' + c.shots + '</dd></div>' : '') +
-        (p === null ? '' : '<div><dt>Accuracy</dt><dd>' + num(p,1) + '%</dd></div>') +
+        (p === null ? '' : '<div><dt>Accuracy</dt><dd style="color:var(--accent)">' + num(p,1) + '%</dd></div>') +
       '</dl>' +
-      ((ring || c.discipline) ? '<p class="notes" style="color:var(--ink-3);font-size:13px">' +
+      ((ring || c.discipline) ? '<p class="notes" style="color:var(--ink-3);font-size:var(--step--1)">' +
         (ring ? 'Average shot landed in ring ' + ring : '') +
         (ring && c.discipline ? ' · ' : '') + (c.discipline ? esc(c.discipline) : '') + '</p>' : '') +
       (c.notes ? '<div class="notes">' + esc(c.notes) + '</div>' : '') +
@@ -1843,11 +1754,10 @@ document.getElementById('btn-sort').addEventListener('click', () => {
   renderGallery();
 });
 let rz;
-window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(() => { if (state.page === 'weapon') renderDash(); }, 180); });
-WIDE.addEventListener('change', () => { closeModal(); renderAttend(); });
+window.addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(renderDash, 180); });
+window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => renderDash());
 
 state.profile = loadProfile();
-applyLook();
 loadSession();
 state.filter = localStorage.getItem(SCOPE_KEY) || 'ALL';
 if (!weaponOf(state.filter)) state.filter = 'ALL';
@@ -1857,11 +1767,7 @@ document.getElementById('nav-back').addEventListener('click', () => go('#/weapon
 window.addEventListener('hashchange', () => {
   readHash();
   renderAll();
-  const body = document.getElementById('scroller');
-  body.scrollTop = 0;
-  body.classList.remove('enter');
-  void body.offsetWidth;
-  body.classList.add('enter');
+  window.scrollTo({ top: 0, behavior: 'smooth' });
 });
 renderGallery();
 (async () => {

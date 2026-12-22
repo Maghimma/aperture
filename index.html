@@ -3,84 +3,69 @@
 <head>
 <meta charset="utf-8">
 <meta name="author" content="Maghimma">
-<meta name="copyright" content="© 2026 Maghimma">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="copyright" content="© 2026 Maghimma">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Aperture — target card log</title>
 <meta name="description" content="A log of shooting target cards: gallery per weapon, points and attempts totalled, accuracy over time.">
-<meta name="theme-color" content="#FFE7BF">
+<meta name="theme-color" content="#EFEEEB">
+<meta name="color-scheme" content="light">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Aperture">
 <link rel="icon" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <link rel="manifest" href="manifest.webmanifest">
-<script>
-/* set the look before first paint so dark mode never flashes cream */
-try{
-  var look = JSON.parse(localStorage.getItem('downrange.profile') || '{}');
-  if (look.theme) document.documentElement.dataset.theme = look.theme;
-  if (look.dark) document.documentElement.classList.add('dark');
-}catch(e){}
-</script>
-<link rel="stylesheet" href="style.css?v=2">
+<link rel="stylesheet" href="style.css">
 </head>
 <body>
 
-<div class="desk">
-  <nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
-
-  <main class="page">
-    <div class="sky">
-      <div class="sun" id="sun"></div>
-      <div class="skyrow">
-        <div id="hello-wrap">
-          <div class="hello" id="hello"></div>
-          <div class="sub2" id="sky-date"></div>
-        </div>
-        <button class="pill" id="nav-back" hidden>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
-          <span id="back-label">Back</span>
-        </button>
-        <span class="grow"></span>
-        <button class="pill" id="btn-scope" aria-haspopup="dialog">
-          <span id="scope-label">All weapons</span>
-          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6.5 4 4 4-4"/></svg>
-        </button>
-      </div>
-    </div>
-
-    <div class="sheetcard">
-      <div class="cap"><h1 id="page-heading">Calendar</h1></div>
-      <button class="plus" id="btn-add" title="New card" aria-label="New card">
-        <svg viewBox="0 0 16 16" fill="none"><path d="M8 2v12M2 8h12"/></svg>
+<div class="wrap">
+  <header class="mast">
+    <div class="mast-left">
+      <button class="back" id="nav-back" hidden>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M10 3 5 8l5 5"/></svg>
+        <span id="back-label">Back</span>
       </button>
-
-      <div class="body" id="scroller">
-        <div class="meta"><span id="page-sub"></span><b id="page-pct"></b></div>
-        <div class="comb" id="comb" aria-hidden="true"><i class="track"></i><i class="fill" id="comb-fill"></i></div>
-
-        <div id="nav"></div>
-        <section id="attend"></section>
-        <section id="weapons"></section>
-        <section id="you"></section>
-        <section id="dash"></section>
-
-        <div class="gal-head" id="gal-head">
-          <h2 id="gal-title">Gallery</h2>
-          <button class="btn btn-ghost" id="btn-sort">
-            <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 3v10m0 0 2.5-2.5M4 13 1.5 10.5M12 13V3m0 0 2.5 2.5M12 3 9.5 5.5"/></svg>
-            <span id="sort-label">Newest first</span>
-          </button>
-        </div>
-        <div id="gallery"></div>
-      </div>
+      <h1 class="page-title" id="page-heading">Calendar</h1>
+      <span class="page-sub" id="page-sub"></span>
     </div>
-  </main>
+    <div class="mast-actions">
+      <button class="pill" id="btn-scope" aria-haspopup="dialog">
+        <span id="scope-label">All weapons</span>
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6.5 4 4 4-4"/></svg>
+      </button>
+      <button class="iconbtn primary" id="btn-add" title="New card" aria-label="New card">
+        <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div id="nav"></div>
+
+  <section id="attend"></section>
+
+  <section id="weapons"></section>
+
+  <section id="you"></section>
+
+  <section id="dash"></section>
+
+  <div class="gal-head" id="gal-head">
+    <h2 id="gal-title">Gallery</h2>
+    <button class="btn btn-ghost" id="btn-sort">
+      <svg class="icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M4 3v10m0 0 2.5-2.5M4 13 1.5 10.5M12 13V3m0 0 2.5 2.5M12 3 9.5 5.5"/></svg>
+      <span id="sort-label">Newest first</span>
+    </button>
+  </div>
+
+  <div id="gallery"></div>
 </div>
 
+<nav class="tabbar" id="tabbar" aria-label="Sections"></nav>
 <span class="status" id="status"></span>
+
 <div id="modal-root"></div>
 <div id="spread-root"></div>
 <script src="config.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js"></script>
 </body>
 </html>
