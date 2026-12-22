@@ -954,7 +954,7 @@ function drawChart(byDate){
   const y = v => padT + h - (Math.max(0, Math.min(100, v)) / 100) * h;
 
   g.strokeStyle = line; g.lineWidth = 1;
-  g.font = '11px -apple-system, BlinkMacSystemFont, "SF Pro Text", Helvetica, sans-serif'; g.fillStyle = ink3; g.textAlign = 'right';
+  g.font = '11px "Helvetica Neue", Helvetica, Roboto, sans-serif'; g.fillStyle = ink3; g.textAlign = 'right';
   [0,25,50,75,100].forEach(v => {
     const yy = Math.round(y(v)) + .5;
     g.beginPath(); g.moveTo(padL, yy); g.lineTo(W - padR, yy); g.stroke();
@@ -1618,7 +1618,7 @@ async function openDetail(id){
         (c.score == null ? '' : '<div><dt>Points</dt><dd>' + num(c.score,1) +
           (c.maxScore ? ' <span style="color:var(--ink-3);font-size:.7em">/ ' + num(c.maxScore,0) + '</span>' : '') + '</dd></div>') +
         (c.shots ? '<div><dt>Shots</dt><dd>' + c.shots + '</dd></div>' : '') +
-        (p === null ? '' : '<div><dt>Accuracy</dt><dd style="color:var(--accent)">' + num(p,1) + '%</dd></div>') +
+        (p === null ? '' : '<div><dt>Accuracy</dt><dd style="color:var(--accent-ink)">' + num(p,1) + '%</dd></div>') +
       '</dl>' +
       ((ring || c.discipline) ? '<p class="notes" style="color:var(--ink-3);font-size:var(--step--1)">' +
         (ring ? 'Average shot landed in ring ' + ring : '') +
